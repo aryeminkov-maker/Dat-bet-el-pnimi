@@ -1647,6 +1647,26 @@ function toggleFuneralLineEdit(id){
   update();
 }
 
+var FUNERAL_LINE_OVERRIDE_IDS=['funeral-line-override','sym-funeral-line-override','res-funeral-line-override'];
+function syncFuneralLineOverrideUI(){
+  FUNERAL_LINE_OVERRIDE_IDS.forEach(function(id){
+    var el=v(id);
+    if(!el)return;
+    var btn=document.querySelector('button[onclick="toggleFuneralLineEdit(\''+id+'\')"]');
+    var active=el.value.trim().length>0;
+    if(active&&el.style.display==='none')el.style.display='';
+    if(btn){
+      if(active){
+        btn.style.background='#c0392b';btn.style.borderColor='#c0392b';btn.style.color='#fff';
+        btn.title='עריכה ידנית פעילה — שורת התאריך/שעה הרגילה מוחלפת בטקסט שהוזן כאן';
+      } else {
+        btn.style.background='none';btn.style.borderColor='#bbb';btn.style.color='';
+        btn.title='עריכה ידנית של שורת מועד ההלוויה';
+      }
+    }
+  });
+}
+
 function handleLocSel(){
   v('funeral-loc-custom').style.display=v('funeral-loc-sel').value==='custom'?'':'none';
   update();}
@@ -1871,6 +1891,7 @@ function update(){
   setTimeout(applyLineFontOverrides,30);
   distributeSpace();
   setTimeout(distributeSpace,40);
+  syncFuneralLineOverrideUI();
 }
 
 // ── PER-LINE FONT SIZE CONTROLS ──
