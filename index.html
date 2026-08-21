@@ -584,6 +584,10 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
 <button onclick="handleFinish()" style="background:#1a6b3a;color:#fff;border:none;width:320px;height:48px;font-size:17px;font-family:'Heebo',sans-serif;font-weight:700;cursor:pointer;display:block;flex-shrink:0;order:3">✅ סיימתי</button>
 
 <div class="preview-panel">
+  <div id="override-banner" style="display:none;background:#c0392b;color:#fff;font-weight:700;font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:8px;text-align:center;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">
+    <span>✏️ שורת התאריך/שעה נערכת כרגע באופן ידני — שינוי בתאריך/בשעה לא ישפיע</span>
+    <button type="button" onclick="clearActiveOverride()" style="background:#fff;color:#c0392b;border:none;border-radius:5px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:12px">בטל עריכה ידנית</button>
+  </div>
   <div class="zoom-controls">
     <button class="zoom-btn" onclick="zoomOut()" title="הקטן">−</button>
     <button class="zoom-btn" onclick="zoomReset()" title="התאמה אוטומטית">⤢</button>
@@ -1321,19 +1325,23 @@ function restoreDraft(){
 function clearForm(){
   /* Clear all text/time/hidden inputs */
   ['opening','custom-opening','sub','name','obit-title','suffix',
-   'funeral-date','funeral-time','funeral-loc','funeral-loc-sel',
+   'funeral-date','funeral-time','funeral-loc','funeral-loc-sel','funeral-line-override',
    'shiva-phrase-sel','shiva-phrase-text','shiva-addr','shiva-hours','shiva-prayers',
    'publisher-sel','publisher-text','closing',
    'sym-opening','sym-custom-opening','sym-member-name','sym-relation-sel',
    'sym-solidarity-sel','sym-solidarity-text','sym-relation-text',
    'sym-title','sym-deceased-name','sym-suffix',
-   'sym-funeral-date','sym-funeral-time','sym-funeral-loc','sym-funeral-loc-sel',
+   'sym-funeral-date','sym-funeral-time','sym-funeral-loc','sym-funeral-loc-sel','sym-funeral-line-override',
    'sym-shiva-phrase-sel','sym-shiva-phrase-text','sym-shiva-addr','sym-shiva-hours','sym-shiva-prayers','sym-closing',
    'res-opening','res-custom-opening','res-title','res-deceased-name','res-suffix',
    'res-mourners-prefix','res-mourners',
-   'res-funeral-date','res-funeral-time','res-funeral-loc','res-funeral-loc-sel',
+   'res-funeral-date','res-funeral-time','res-funeral-loc','res-funeral-loc-sel','res-funeral-line-override',
    'res-shiva-phrase-sel','res-shiva-phrase-text','res-shiva-addr','res-shiva-hours','res-shiva-prayers','res-closing'
   ].forEach(function(id){var el=v(id);if(el)el.value='';});
+  /* Uncheck all checkboxes (Israel-time, past-tense, etc.) */
+  ALL_CHECKBOX_FIELD_IDS.forEach(function(id){var el=v(id);if(el)el.checked=false;});
+  /* Re-hide the manual override boxes so they don't stay open empty */
+  FUNERAL_LINE_OVERRIDE_IDS.forEach(function(id){var el=v(id);if(el)el.style.display='none';});
   /* Reset selects to first option */
   ['opening','sym-opening','res-opening',
    'funeral-loc-sel','sym-funeral-loc-sel','res-funeral-loc-sel',
@@ -1648,6 +1656,7 @@ function toggleFuneralLineEdit(id){
 }
 
 var FUNERAL_LINE_OVERRIDE_IDS=['funeral-line-override','sym-funeral-line-override','res-funeral-line-override'];
+var FUNERAL_LINE_OVERRIDE_BY_TPL={personal:'funeral-line-override',sympathy:'sym-funeral-line-override',resident:'res-funeral-line-override'};
 function syncFuneralLineOverrideUI(){
   FUNERAL_LINE_OVERRIDE_IDS.forEach(function(id){
     var el=v(id);
@@ -1665,6 +1674,18 @@ function syncFuneralLineOverrideUI(){
       }
     }
   });
+  var banner=document.getElementById('override-banner');
+  if(banner){
+    var activeId=FUNERAL_LINE_OVERRIDE_BY_TPL[ACTIVE_TPL];
+    var activeEl=activeId?v(activeId):null;
+    var isActive=activeEl&&activeEl.value.trim().length>0;
+    banner.style.display=isActive?'flex':'none';
+  }
+}
+function clearActiveOverride(){
+  var activeId=FUNERAL_LINE_OVERRIDE_BY_TPL[ACTIVE_TPL];
+  var el=activeId?v(activeId):null;
+  if(el){el.value='';el.style.display='none';update();}
 }
 
 function handleLocSel(){
