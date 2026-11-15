@@ -898,6 +898,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
 // ── HEBREW DATE MATH ──
 var HN=['','ניסן','אייר','סיון','תמוז','אב','אלול','תשרי','חשון','כסלו','טבת','שבט','אדר','אדר ב׳'];
 var HD=['','א','ב','ג','ד','ה','ו','ז','ח','ט','י','יא','יב','יג','יד','טו','טז','יז','יח','יט','כ','כא','כב','כג','כד','כה','כו','כז','כח','כט','ל'];
+function hDS(d){var t=HD[d];return t.length===1?t+'׳':t.slice(0,-1)+'"'+t.slice(-1);}
 var WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 var HEP=-1373427;
 
@@ -953,7 +954,7 @@ function todayF(){var n=new Date();return fG(n.getFullYear(),n.getMonth()+1,n.ge
 function fmtHD(dateStr){
   if(!dateStr)return'';
   var p=dateStr.split('-'),h=g2h(fG(+p[0],+p[1],+p[2]));
-  return HD[h.day]+' '+HN[h.month]+' '+hYS(h.year);}
+  return hDS(h.day)+' '+HN[h.month]+' '+hYS(h.year);}
 function fmtWD(dateStr){
   if(!dateStr)return'';
   var p=dateStr.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);
@@ -982,7 +983,7 @@ function confirmCal(){
   var g=h2g(CSF);
   var ds=g.y+'-'+String(g.m).padStart(2,'0')+'-'+String(g.d).padStart(2,'0');
   var h=g2h(CSF);
-  var label=HD[h.day]+' '+HN[h.month]+' '+hYS(h.year);
+  var label=hDS(h.day)+' '+HN[h.month]+' '+hYS(h.year);
   if(CAL_TARGET==='sym'){
     document.getElementById('sym-funeral-date').value=ds;
     document.getElementById('sym-cal-trigger').textContent=label;
@@ -1297,7 +1298,7 @@ function restoreDraft(){
       var trig=v(pair[1]);
       if(ds&&trig){
         var p=ds.split('-'),f=fG(+p[0],+p[1],+p[2]),h=g2h(f);
-        trig.textContent=HD[h.day]+' '+HN[h.month]+' '+hYS(h.year);
+        trig.textContent=hDS(h.day)+' '+HN[h.month]+' '+hYS(h.year);
       }
     });
     /* Fix 4: re-open custom fields if 'custom' was selected */
@@ -1563,7 +1564,7 @@ function renderCal(){
     var f=firstF+d-1;
     var btn=document.createElement('button');
     btn.className='cal-day';
-    btn.textContent=HD[d];
+    btn.textContent=hDS(d);
     if(f===CTF)btn.classList.add('today');
     if(CSF!==null&&f===CSF)btn.classList.add('selected');
     btn.setAttribute('data-f',f);
