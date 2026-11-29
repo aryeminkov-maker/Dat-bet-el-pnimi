@@ -61,6 +61,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
 
 .obit-opening,.obit-sub,.obit-publisher,.obit-inline-name,.obit-footer-row *{white-space:pre-wrap;word-break:break-word}
 .obit-name,.obit-inline-title,.obit-inline-suffix{white-space:pre}
+.obit-publisher.pub-center{left:0;right:0;text-align:center}
 .obit-publisher{font-size:30px;font-weight:700;color:#111;position:absolute;bottom:22px;left:56px}
 .obit-closing{font-size:38px;font-weight:400;line-height:1.3;color:#111;margin-top:0;white-space:pre-wrap;width:100%;overflow:hidden}
 .field-fontctrl{display:inline-block;unicode-bidi:bidi-override;direction:ltr;margin-inline-start:8px}
@@ -306,6 +307,13 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <option value="המשפחה">המשפחה</option>
       <option value="האבלים">האבלים</option>
       <option value="custom">אחר (הקלידו)...</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>מיקום שורת החתימה</label>
+    <select id="publisher-align" aria-label="מיקום שורת החתימה" onchange="update()">
+      <option value="left">בצד שמאל</option>
+      <option value="center">ממורכז</option>
     </select>
   </div>
   <div class="field" id="publisher-custom" style="display:none">
@@ -1253,7 +1261,7 @@ var DRAFT_KEY='obit_form_draft';
    saveCurrentNotice and loadSaved so they can never drift out of sync with each other again. */
 var ALL_TEXT_FIELD_IDS=['opening','custom-opening','sub','name','obit-title','suffix',
  'funeral-date','funeral-time','funeral-loc','funeral-loc-sel',
- 'publisher-sel','publisher-text','shiva-phrase-sel','shiva-phrase-text','shiva-addr','shiva-hours','shiva-prayers','closing',
+ 'publisher-sel','publisher-text','publisher-align','shiva-phrase-sel','shiva-phrase-text','shiva-addr','shiva-hours','shiva-prayers','closing',
  'funeral-line-override',
  'sym-opening','sym-custom-opening','sym-solidarity-sel','sym-solidarity-text','sym-member-name','sym-relation-sel','sym-relation-text',
  'sym-title','sym-deceased-name','sym-suffix','sym-funeral-date','sym-funeral-time',
@@ -1348,7 +1356,7 @@ function clearForm(){
   /* Reset selects to first option */
   ['opening','sym-opening','res-opening',
    'funeral-loc-sel','sym-funeral-loc-sel','res-funeral-loc-sel',
-   'sym-relation-sel','sym-solidarity-sel','publisher-sel','shiva-phrase-sel','sym-shiva-phrase-sel','res-shiva-phrase-sel'
+   'sym-relation-sel','sym-solidarity-sel','publisher-sel','publisher-align','shiva-phrase-sel','sym-shiva-phrase-sel','res-shiva-phrase-sel'
   ].forEach(function(id){var el=v(id);if(el)el.selectedIndex=0;});
   /* Reset gender radios */
   var gm=document.querySelector('input[name="gender"][value="m"]');if(gm)gm.checked=true;
@@ -1753,6 +1761,7 @@ function update(){
   var pubSel=v('publisher-sel')?v('publisher-sel').value:'';
   var publisher=pubSel==='custom'?(v('publisher-text')?v('publisher-text').value.trim()||'':pubSel):pubSel;
   show('p-publisher',publisher);
+  var pubEl=v('p-publisher'),pubAl=v('publisher-align');if(pubEl)pubEl.classList.toggle('pub-center',!!(pubAl&&pubAl.value==='center'));
   setTimeout(fitClosing,0);
   show('p-closing',closing);
 
