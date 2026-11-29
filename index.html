@@ -1975,7 +1975,15 @@ function scaleObit(){
   /* Available width minus padding */
   var availW=panel.clientWidth-40;
   /* Scale to fit width, max 0.95 */
-  var s=zoomManual?zoomLevel:Math.max(0.15,Math.min(availW/1122,0.95));
+  var fit=Math.min(availW/1122,0.95);
+  /* On desktop the panel has a fixed height: also fit the whole notice vertically so it is never cut off */
+  if(window.innerWidth>900){
+    var zc=panel.querySelector('.zoom-controls');
+    var usedH=(zc?zc.offsetHeight+8:0)+16;
+    var availH=panel.clientHeight-40-usedH;
+    if(availH>100)fit=Math.min(fit,availH/793);
+  }
+  var s=zoomManual?zoomLevel:Math.max(0.15,fit);
   if(!zoomManual)zoomLevel=s;
   sc.style.transform='scale('+s+')';
   /* Compensate height: scaled obit is 793*s px tall, original layout is 793px */
