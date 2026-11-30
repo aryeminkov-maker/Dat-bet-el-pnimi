@@ -184,7 +184,8 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     <button type="button" class="tpl-btn active" id="tpl-btn-personal" onclick="setTemplate('personal')">יצירת מודעת אבל</button>
   </div>
   <div class="template-switch" style="margin-top:8px">
-    <button type="button" class="tpl-btn" id="tpl-btn-sympathy" onclick="setTemplate('sympathy')">השתתפות באבל — קרוב משפחה</button>
+    <button type="button" class="tpl-btn" id="tpl-btn-sympathy" onclick="setTemplate('sympathy','family')">השתתפות באבל — קרוב משפחה</button>
+    <button type="button" class="tpl-btn" id="tpl-btn-employee" onclick="setTemplate('sympathy','employee')">השתתפות באבל — עובד המועצה (קרוב ראשון)</button>
     <button type="button" class="tpl-btn" id="tpl-btn-resident" onclick="setTemplate('resident')">השתתפות באבל — תושב הישוב</button>
   </div>
 
@@ -340,7 +341,8 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <textarea id="sym-custom-opening" aria-label="שורת פתיחה מותאמת" placeholder="שורת פתיחה מותאמת..." rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
 
-    <div class="sec">פרטי החבר/ה</div>
+    <input type="hidden" id="sym-variant" value="family">
+    <div class="sec" id="sym-sec-member">פרטי החבר/ה</div>
     <div class="field">
       <label>נוסח ההשתתפות <span class="field-fontctrl"><button type="button" onclick="lineFontStep('sp-sub-row,sp-member',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('sp-sub-row,sp-member',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
       <select id="sym-solidarity-sel" aria-label="נוסח ההשתתפות" onchange="updateSymSolidarity()">
@@ -349,6 +351,8 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
         <option value="m_plural">גברים (רבים) — משתתפים באבלם של חברינו</option>
         <option value="f_plural">נשים (רבות) — משתתפים באבלן של חברותינו</option>
         <option value="mixed">מעורב — משתתפים באבלם של חברינו</option>
+        <option value="council_m" data-emp="1">עובד — ראש המועצה, עובדי המועצה, המתנ"ס ומשפחת בית-אל משתתפים באבלו של</option>
+        <option value="council_f" data-emp="1">עובדת — ראש המועצה, עובדי המועצה, המתנ"ס ומשפחת בית-אל משתתפים באבלה של</option>
         <option value="custom">אחר (הקלידו)...</option>
       </select>
     </div>
@@ -356,7 +360,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <textarea id="sym-solidarity-text" aria-label="נוסח השתתפות מותאם" placeholder="הקלידו את הנוסח..." rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
     <div class="field">
-      <label>שם החבר/ה <span class="req">*</span></label>
+      <label><span id="sym-member-label">שם החבר/ה</span> <span class="req">*</span></label>
       <textarea id="sym-member-name" placeholder="שם מלא" rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
       <div class="err-msg" id="sym-name-err">שדה חובה</div>
     </div>
@@ -1025,6 +1029,8 @@ var SYM_RELATION_MAP = {
   'm_plural':  ['אביהם','אמם','אחיהם','אחותם','אשתם','בנם','בתם','סבם','סבתם'],
   'f_plural':  ['אביהן','אמן','אחיהן','אחותן','בעלן','בנן','בתן','סבן','סבתן'],
   'mixed':     ['אביהם','אמם','אחיהם','אחותם','בנם','בתם'],
+  'council_m': ['אביו','אימו','אחיו','אחותו','אשתו','בנו','בתו','סבו','סבתו','גיסו','גיסתו','דודו','דודתו'],
+  'council_f': ['אביה','אימה','אחיה','אחותה','בעלה','בנה','בתה','סבה','סבתה','גיסה','גיסתה','דודה','דודתה'],
 };
 
 function updateSymRelationOptions(){
@@ -1054,6 +1060,8 @@ var SYM_SOLIDARITY_MAP = {
   'm_plural': 'משתתפים באבלם של חברינו',
   'f_plural': 'משתתפים באבלן של חברותינו',
   'mixed':    'משתתפים באבלם של חברינו',
+  'council_m': 'ראש המועצה, עובדי המועצה, המתנ"ס ומשפחת בית-אל משתתפים באבלו של',
+  'council_f': 'ראש המועצה, עובדי המועצה, המתנ"ס ומשפחת בית-אל משתתפים באבלה של',
   'custom':   ''
 };
 
@@ -1086,7 +1094,7 @@ function setSaved(arr){
 }
 
 function saveCurrentNotice(){
-  var tplNames={personal:'פטירה',sympathy:'השתתפות — קרוב משפחה',resident:'השתתפות — תושב'};
+  var tplNames={personal:'פטירה',sympathy:symTplLabel(false)||'השתתפות — קרוב משפחה',resident:'השתתפות — תושב'};
   var name='';
   if(ACTIVE_TPL==='personal') name=v('name').value.trim()||'(ללא שם)';
   else if(ACTIVE_TPL==='sympathy') name=v('sym-deceased-name').value.trim()||v('sym-member-name').value.trim()||'(ללא שם)';
@@ -1155,7 +1163,7 @@ function loadSaved(id){
   var f=item.fields;
   Object.keys(f).forEach(function(key){
     if(key.indexOf('_')===0)return;
-    var el=v(key);if(el)el.value=f[key];
+    var el=v(key);if(el){if(key==='sym-relation-sel')updateSymRelationOptions();el.value=f[key];}
   });
   ALL_CHECKBOX_FIELD_IDS.forEach(function(id){
     var el=v(id);if(el)el.checked=!!f['_chk_'+id];
@@ -1223,7 +1231,7 @@ function loadFromHash(){
     var f=payload.fields;
     Object.keys(f).forEach(function(key){
       if(key.indexOf('_')===0)return;
-      var el=v(key);if(el)el.value=f[key];
+      var el=v(key);if(el){if(key==='sym-relation-sel')updateSymRelationOptions();el.value=f[key];}
     });
     if(f['_gender']){var r=document.querySelector('input[name="gender"][value="'+f['_gender']+'"]');if(r)r.checked=true;}
     if(f['_sym_gender']){var r=document.querySelector('input[name="sym-gender"][value="'+f['_sym_gender']+'"]');if(r)r.checked=true;}
@@ -1263,7 +1271,7 @@ var ALL_TEXT_FIELD_IDS=['opening','custom-opening','sub','name','obit-title','su
  'funeral-date','funeral-time','funeral-loc','funeral-loc-sel',
  'publisher-sel','publisher-text','publisher-align','shiva-phrase-sel','shiva-phrase-text','shiva-addr','shiva-hours','shiva-prayers','closing',
  'funeral-line-override',
- 'sym-opening','sym-custom-opening','sym-solidarity-sel','sym-solidarity-text','sym-member-name','sym-relation-sel','sym-relation-text',
+ 'sym-variant','sym-opening','sym-custom-opening','sym-solidarity-sel','sym-solidarity-text','sym-member-name','sym-relation-sel','sym-relation-text',
  'sym-title','sym-deceased-name','sym-suffix','sym-funeral-date','sym-funeral-time',
  'sym-funeral-loc','sym-funeral-loc-sel','sym-shiva-phrase-sel','sym-shiva-phrase-text','sym-shiva-addr','sym-shiva-hours','sym-shiva-prayers','sym-closing',
  'sym-funeral-line-override',
@@ -1292,7 +1300,7 @@ function restoreDraft(){
     if(!raw)return;
     var d=JSON.parse(raw);
     if(d.tpl)setTemplate(d.tpl);
-    if(d.fields)Object.keys(d.fields).forEach(function(id){var el=v(id);if(el)el.value=d.fields[id];});
+    if(d.fields)Object.keys(d.fields).forEach(function(id){var el=v(id);if(el){if(id==='sym-relation-sel')updateSymRelationOptions();el.value=d.fields[id];}});
     if(d.checks)Object.keys(d.checks).forEach(function(id){var el=v(id);if(el)el.checked=!!d.checks[id];});
     LINE_FONT_OVR=(d.fontOvr&&typeof d.fontOvr==='object')?d.fontOvr:{};
     if(d.genders){
@@ -1513,8 +1521,39 @@ function loadSavedFont(){
 function openInfo(){document.getElementById('info-overlay').classList.add('open');}
 function closeInfo(){document.getElementById('info-overlay').classList.remove('open');}
 
-function setTemplate(tpl){
+function symIsEmp(){var e=document.getElementById('sym-variant');return !!(e&&e.value==='employee');}
+function applySymVariantUI(){
+  var emp=symIsEmp();
+  var bf=document.getElementById('tpl-btn-sympathy'),be=document.getElementById('tpl-btn-employee');
+  if(bf)bf.classList.toggle('active',ACTIVE_TPL==='sympathy'&&!emp);
+  if(be)be.classList.toggle('active',ACTIVE_TPL==='sympathy'&&emp);
+  var sel=document.getElementById('sym-solidarity-sel');
+  if(sel){
+    Array.prototype.forEach.call(sel.options,function(o){
+      var isEmpOpt=o.getAttribute('data-emp')==='1';
+      var show=o.value==='custom'||(emp?isEmpOpt:!isEmpOpt);
+      o.hidden=!show;o.disabled=!show;
+    });
+    var cur=sel.options[sel.selectedIndex];
+    if(cur&&cur.disabled){sel.value=emp?'council_m':'m_single';updateSymRelationOptions();}
+  }
+  var t=function(id,x){var e=document.getElementById(id);if(e)e.textContent=x;};
+  t('sym-sec-member',emp?'פרטי העובד/ת':'פרטי החבר/ה');
+  t('sym-member-label',emp?'שם העובד/ת':'שם החבר/ה');
+  t('sp-foot-l',emp?'מ.מ. בית אל':'מועצה מקומית בית אל');
+  var sm=document.getElementById('sp-member');if(sm)sm.style.display=emp?'block':'';
+}
+function symTplLabel(long){
+  if(ACTIVE_TPL==='sympathy'&&symIsEmp())return long?'השתתפות באבל — עובד המועצה':'השתתפות — עובד המועצה';
+  return null;
+}
+function setTemplate(tpl,variant){
   ACTIVE_TPL=tpl;
+  if(tpl==='sympathy'){
+    var vf=document.getElementById('sym-variant');
+    if(vf&&variant)vf.value=variant;
+    else if(vf&&!vf.value)vf.value='family';
+  }
   var btns={'personal':'tpl-btn-personal','sympathy':'tpl-btn-sympathy','resident':'tpl-btn-resident'};
   var fields={'personal':'tpl-personal-fields','sympathy':'tpl-sympathy-fields','resident':'tpl-resident-fields'};
   var prevs={'personal':'tpl1-preview','sympathy':'tpl2-preview','resident':'tpl3-preview'};
@@ -1540,6 +1579,7 @@ function setTemplate(tpl){
     void document.body.offsetHeight;
     activePrev.style.display='flex';
   }
+  applySymVariantUI();
   scaleObit();
   update();
   requestAnimationFrame(function(){
@@ -1845,7 +1885,8 @@ function update(){
     v('sym-custom-field').style.display=symOpenV==='custom'?'':'none';
     var symOpening=symOpenV==='custom'?v('sym-custom-opening').value.trim():symOpenV;
 
-    var memberName=v('sym-member-name').value.trim()||'שם החבר/ה';
+    applySymVariantUI();
+    var memberName=v('sym-member-name').value.trim()||(symIsEmp()?'שם העובד/ת':'שם החבר/ה');
 
     // Solidarity phrase from dropdown
     var solSel=v('sym-solidarity-sel')?v('sym-solidarity-sel').value:'m_single';
@@ -1911,7 +1952,7 @@ function update(){
       symSl.push(symShivaPhrase+' '+symShivaAddr);
     }
     if(symShivaHours)symSl.push('זמני ניחום: '+symShivaHours);
-    if(symPrayers)symSl.push('זמני תפילות: '+symPrayers);
+    if(symPrayers)symSl.push((symIsEmp()?'תפילות: ':'זמני תפילות: ')+symPrayers);
     showLines('sp-shiva','obit-shiva-line',symSl);
 
     show('sp-closing',symClosing);
@@ -2314,8 +2355,8 @@ function buildEmailBody(){
     var symLoc=symLocSel&&symLocSel.value==='custom'?(v('sym-funeral-loc')?v('sym-funeral-loc').value.trim():''):(symLocSel&&symLocSel.value?symLocSel.value:'');
     var sa2=v('sym-shiva-addr').value.trim(), sh2=v('sym-shiva-hours').value.trim(), sp2=v('sym-shiva-prayers').value.trim();
     var cl2=v('sym-closing').value.trim();
-    body='תבנית: השתתפות באבל — קרוב משפחה'+NL+NL;
-    body+='חבר/ה: '+member+NL+'קרבה: '+rel+NL+'נפטר/ת: '+deceased+NL;
+    body='תבנית: '+(symTplLabel(true)||'השתתפות באבל — קרוב משפחה')+NL+NL;
+    body+=(symIsEmp()?'עובד/ת: ':'חבר/ה: ')+member+NL+'קרבה: '+rel+NL+'נפטר/ת: '+deceased+NL;
     if(symFDate)body+='תאריך: '+fmtWD(symFDate)+', '+fmtHD(symFDate)+(symFTime?', '+symFTime:'')+NL;
     if(symLoc)body+='מיקום: ב'+symLoc+NL;
     if(sa2)body+=NL+'שבעה: ב'+sa2+NL;
@@ -2354,7 +2395,7 @@ function submitContact(){
   if(!ok)return;
 
   var NL='\n';
-  var tplNames={'personal':'פטירה — נפטר/ת','sympathy':'השתתפות באבל — קרוב משפחה','resident':'השתתפות באבל — תושב הישוב'};
+  var tplNames={'personal':'פטירה — נפטר/ת','sympathy':symTplLabel(true)||'השתתפות באבל — קרוב משפחה','resident':'השתתפות באבל — תושב הישוב'};
   var subj=encodeURIComponent('עדכון מודעת אבל — '+tplNames[ACTIVE_TPL]);
   var body='שלום,'+NL+NL;
   body+='פרטי יוצר המודעה:'+NL+'שם: '+cName+NL+'טלפון: '+cPhone+NL+NL;
@@ -2403,7 +2444,7 @@ function buildNoticeText(){
     pushSection(multilineOf('sp-funeral','obit-funeral-line'));
     pushSection(multilineOf('sp-shiva','obit-shiva-line'));
     pushSection([textOf('sp-closing')]);
-    pushSection(['תושבי בית אל','תנצב"ה','מועצה מקומית בית אל']);
+    pushSection([textOf('sp-foot-r'),textOf('sp-foot-c'),textOf('sp-foot-l')]);
   } else if(ACTIVE_TPL==='resident'){
     pushSection([textOf('rp-opening')]);
     pushSection([textOf('rp-sub'),combinedOf(['rp-title','rp-deceased','rp-suffix']),textOf('rp-mourners-row')]);
