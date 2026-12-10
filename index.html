@@ -188,6 +188,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     <button type="button" class="tpl-btn" id="tpl-btn-employee" onclick="setTemplate('sympathy','employee')">השתתפות באבל — עובד המועצה (קרוב ראשון)</button>
     <button type="button" class="tpl-btn" id="tpl-btn-resident" onclick="setTemplate('resident')">השתתפות באבל — תושב הישוב</button>
   </div>
+  <div id="convert-row" style="margin-top:10px;padding:8px;border:1px dashed #bbb;border-radius:8px;background:#faf8f3"></div>
 
   <!-- ═══ TEMPLATE 1 FIELDS: personal obituary ═══ -->
   <div id="tpl-personal-fields">
@@ -1525,6 +1526,112 @@ function loadSavedFont(){
 function openInfo(){document.getElementById('info-overlay').classList.add('open');}
 function closeInfo(){document.getElementById('info-overlay').classList.remove('open');}
 
+
+/* ── CONVERT DETAILS BETWEEN TEMPLATES ── */
+var CONV_TPLS={
+  personal:{label:'יצירת מודעת אבל',pre:'',tpl:'personal'},
+  sympathy:{label:'קרוב משפחה',pre:'sym-',tpl:'sympathy',variant:'family'},
+  employee:{label:'עובד המועצה',pre:'sym-',tpl:'sympathy',variant:'employee'},
+  resident:{label:'תושב הישוב',pre:'res-',tpl:'resident'}
+};
+function convCurrentKey(){
+  if(ACTIVE_TPL==='sympathy')return symIsEmp()?'employee':'sympathy';
+  return ACTIVE_TPL;
+}
+function renderConvertRow(){
+  var row=document.getElementById('convert-row');if(!row)return;
+  var cur=convCurrentKey();
+  var h='<div style="font-size:12px;font-weight:700;margin-bottom:6px">↔ העבר את הפרטים שהוזנו לתבנית אחרת:</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+  Object.keys(CONV_TPLS).forEach(function(k){
+    if(k===cur)return;
+    h+='<button type="button" onclick="convertTemplate(\''+k+'\')" style="padding:6px 10px;font-size:12px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit">'+CONV_TPLS[k].label+'</button>';
+  });
+  h+='</div>';
+  row.innerHTML=h;
+}
+function convFields(pre){
+  var p=pre==='';
+  return {
+    opening:pre+'opening',customOpening:pre+'custom-opening',
+    title:p?'obit-title':pre+'title',deceased:p?'name':pre+'deceased-name',suffix:pre+'suffix',
+    fdate:pre+'funeral-date',ftime:pre+'funeral-time',locSel:pre+'funeral-loc-sel',loc:pre+'funeral-loc',
+    fover:pre+'funeral-line-override',fpast:pre+'funeral-past',ftil:pre+'funeral-time-il',
+    shSel:pre+'shiva-phrase-sel',shText:pre+'shiva-phrase-text',shAddr:pre+'shiva-addr',shHours:pre+'shiva-hours',shPray:pre+'shiva-prayers',
+    closing:pre+'closing'
+  };
+}
+function convSelText(selId,txtId){
+  var sel=v(selId),t=v(txtId);if(!sel)return '';
+  return sel.value==='custom'?(t?t.value:''):sel.value;
+}
+function convSetSel(selId,txtId,val,emptyOk){
+  var sel=v(selId),t=v(txtId);if(!sel)return;
+  val=val||'';
+  sel.value=val;
+  if(sel.value!==val){
+    if(val===''){sel.selectedIndex=0;if(t)t.value='';return;}
+    sel.value='custom';if(t)t.value=val;
+  } else if(t&&val!=='custom')t.value='';
+}
+function convertTemplate(targetKey){
+  var T=CONV_TPLS[targetKey];if(!T)return;
+  var srcKey=convCurrentKey();if(srcKey===targetKey)return;
+  var S=CONV_TPLS[srcKey],sf=convFields(S.pre);
+  var val=function(id){var e=v(id);return e?e.value:'';};
+  var chk=function(id){var e=v(id);return !!(e&&e.checked);};
+  /* resolve source values */
+  var d={
+    opening:convSelText(sf.opening,sf.customOpening),
+    title:val(sf.title),deceased:val(sf.deceased),suffix:val(sf.suffix),
+    fdate:val(sf.fdate),ftime:val(sf.ftime),fover:val(sf.fover),fpast:chk(sf.fpast),ftil:chk(sf.ftil),
+    shiva:convSelText(sf.shSel,sf.shText),shAddr:val(sf.shAddr),shHours:val(sf.shHours),shPray:val(sf.shPray),closing:val(sf.closing)
+  };
+  var ls=v(sf.locSel);
+  d.loc=!ls?'':(ls.value==='custom'?val(sf.loc):(ls.value==='default'?'בית העלמין בבית אל':ls.value));
+  var gSrc=null;
+  if(S.pre===''){var g=document.querySelector('input[name="gender"]:checked');gSrc=g?g.value:null;}
+  else if(S.pre==='res-'){var g2=document.querySelector('input[name="res-gender"]:checked');gSrc=g2?g2.value:null;}
+  var lost=[];
+  if(S.pre==='res-'&&(val('res-mourners').trim()||val('res-mourners-prefix').trim()))lost.push('שורת "ומשתתפת באבלה של"');
+  if(S.pre==='sym-'&&(val('sym-member-name').trim()))lost.push('שם החבר/העובד והקרבה');
+  if(S.pre===''&&val('publisher-sel'))lost.push('שורת החתימה');
+  /* switch template */
+  setTemplate(T.tpl,T.variant);
+  var tf=convFields(T.pre);
+  convSetSel(tf.opening,tf.customOpening,d.opening);
+  var setV=function(id,x){var e=v(id);if(e)e.value=x;};
+  setV(tf.title,d.title);setV(tf.deceased,d.deceased);setV(tf.suffix,d.suffix);
+  setV(tf.fdate,d.fdate);setV(tf.ftime,d.ftime);setV(tf.fover,d.fover);
+  var cp=v(tf.fpast);if(cp)cp.checked=d.fpast;var ct=v(tf.ftil);if(ct)ct.checked=d.ftil;
+  /* location */
+  var lsel=v(tf.locSel);
+  if(lsel){
+    if(!d.loc){lsel.value='';setV(tf.loc,'');}
+    else if(T.pre===''&&d.loc==='בית העלמין בבית אל'){lsel.value='default';setV(tf.loc,'');}
+    else{lsel.value=d.loc;if(lsel.value!==d.loc){lsel.value='custom';setV(tf.loc,d.loc);}else setV(tf.loc,'');}
+  }
+  convSetSel(tf.shSel,tf.shText,d.shiva);
+  setV(tf.shAddr,d.shAddr);setV(tf.shHours,d.shHours);setV(tf.shPray,d.shPray);setV(tf.closing,d.closing);
+  /* gender (the sub-line text is intentionally NOT transferred) */
+  if(gSrc){
+    if(T.pre===''){var r=document.querySelector('input[name="gender"][value="'+gSrc+'"]');if(r)r.checked=true;}
+    else if(T.pre==='res-'){var r2=document.querySelector('input[name="res-gender"][value="'+gSrc+'"]');if(r2)r2.checked=true;}
+  }
+  /* refresh visibility of custom fields + date button text */
+  handleLocSel();handleSymLocSel();handleResLocSel();
+  [['opening','custom-field'],['sym-opening','sym-custom-field'],['res-opening','res-custom-field'],
+   ['shiva-phrase-sel','shiva-phrase-custom'],['sym-shiva-phrase-sel','sym-shiva-phrase-custom'],['res-shiva-phrase-sel','res-shiva-phrase-custom']].forEach(function(p){
+    var a=v(p[0]),b=v(p[1]);if(a&&b)b.style.display=a.value==='custom'?'':'none';
+  });
+  try{
+    var trig=v(T.pre+'cal-trigger');
+    if(trig&&d.fdate){var pp=d.fdate.split('-'),ff=fG(+pp[0],+pp[1],+pp[2]),hh=g2h(ff);trig.textContent=hDS(hh.day)+' '+HN[hh.month]+' '+hYS(hh.year);}
+  }catch(e){}
+  update();
+  setTimeout(distributeSpace,100);
+  setTimeout(function(){if(typeof autoGrowAllTextareas==='function')autoGrowAllTextareas();},100);
+  if(lost.length){try{alert('הפרטים הועברו. לא הועבר (אין לו מקום בתבנית החדשה): '+lost.join(', ')+'.\nהנתונים נשארו בתבנית המקורית.');}catch(e){}}
+}
 function symIsEmp(){var e=document.getElementById('sym-variant');return !!(e&&e.value==='employee');}
 function applySymVariantUI(){
   var emp=symIsEmp();
@@ -1546,6 +1653,7 @@ function applySymVariantUI(){
   t('sym-member-label',emp?'שם העובד/ת':'שם החבר/ה');
   t('sp-foot-l',emp?'מ.מ. בית אל':'מועצה מקומית בית אל');
   var sm=document.getElementById('sp-member');if(sm)sm.style.display=emp?'block':'';
+  renderConvertRow();
 }
 function symTplLabel(long){
   if(ACTIVE_TPL==='sympathy'&&symIsEmp())return long?'השתתפות באבל — עובד המועצה':'השתתפות — עובד המועצה';
