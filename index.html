@@ -62,6 +62,18 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
 .obit-opening,.obit-sub,.obit-publisher,.obit-inline-name,.obit-footer-row *{white-space:pre-wrap;word-break:break-word}
 .obit-name,.obit-inline-title,.obit-inline-suffix{white-space:pre}
 .obit-publisher.pub-center{left:0;right:0;text-align:center}
+.obit-publisher.pub-narrow{max-width:46%}
+.adv-row{border:1px solid #ddd;border-radius:8px;padding:8px;margin-bottom:8px;background:#fff}
+.adv-row.adv-off{opacity:.55;background:#f3f3f3}
+.adv-row .adv-name{font-weight:700;font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px}
+.adv-row .adv-btns{display:flex;flex-wrap:wrap;gap:4px}
+.adv-row button,.adv-top button{font-family:inherit;font-size:12px;padding:4px 8px;border:1px solid #888;border-radius:6px;background:#faf8f3;cursor:pointer;min-width:30px}
+.adv-row button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.adv-row textarea{width:100%;font-family:inherit;font-size:14px;line-height:1.4;margin-top:6px;min-height:50px}
+.adv-top{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.obit-times{font-size:28px;font-weight:700;line-height:1.3;color:#111;position:absolute;bottom:22px;right:56px;max-width:46%;text-align:right;white-space:pre-wrap;word-break:break-word}
+.obit-parent{font-size:40px;font-weight:400;line-height:1.2;color:#111;margin:0 0 4px;max-width:100%;width:100%;white-space:pre-wrap;word-break:break-word}
+.obit-parent-inline{white-space:pre}
 .obit-publisher{font-size:30px;font-weight:700;color:#111;position:absolute;bottom:22px;left:56px}
 .obit-closing{font-size:38px;font-weight:400;line-height:1.3;color:#111;margin-top:0;white-space:pre-wrap;width:100%;overflow:hidden}
 .field-fontctrl{display:inline-block;unicode-bidi:bidi-override;direction:ltr;margin-inline-start:8px}
@@ -189,6 +201,8 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     <button type="button" class="tpl-btn" id="tpl-btn-resident" onclick="setTemplate('resident')">השתתפות באבל — תושב הישוב</button>
   </div>
   <div id="convert-row" style="margin-top:10px;padding:8px;border:1px dashed #bbb;border-radius:8px;background:#faf8f3"></div>
+  <textarea id="adv-json" style="display:none" aria-hidden="true"></textarea>
+  <button type="button" id="adv-open-btn" onclick="openAdv()" style="margin-top:10px;width:100%;padding:10px;font-size:14px;font-weight:700;border:2px solid #1a1a1a;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit">⚙ עריכה מתקדמת</button>
 
   <!-- ═══ TEMPLATE 1 FIELDS: personal obituary ═══ -->
   <div id="tpl-personal-fields">
@@ -221,7 +235,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     </div>
   </div>
   <div class="field">
-    <label>תואר / כינוי <span style="color:var(--muted);font-weight:400">(אופציונלי)</span></label>
+    <label>תואר / כינוי <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('p-title',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('p-title',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
     <textarea id="obit-title" placeholder="הרב, פרופ׳, הגברת..." rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
   </div>
   <div class="field">
@@ -230,8 +244,16 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     <div class="err-msg" id="name-err">שדה חובה</div>
   </div>
   <div class="field">
-    <label>סיומת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span></label>
+    <label>סיומת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('p-suffix',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('p-suffix',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
     <textarea id="suffix" placeholder='ע"ה / זצ"ל / ז"ל' rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
+  </div>
+  <div class="field">
+    <label>בן/בת ושם האב או האם <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('p-parent,p-parent-inline',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('p-parent,p-parent-inline',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
+    <textarea id="parent-text" placeholder="למשל: יעקב ורחל" rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;align-items:center;font-size:12px">
+      <select id="parent-mode" aria-label="מילת הקישור" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="auto">בן/בת לפי המגדר</option><option value="ben">בן</option><option value="bat">בת</option><option value="free">ללא מילת קישור</option></select>
+      <select id="parent-pos" aria-label="מיקום השורה" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="below">בשורה מתחת לשם</option><option value="inline">באותה שורה עם השם</option></select>
+    </div>
   </div>
 
   <div class="sec">פרטי ההלוויה</div>
@@ -295,13 +317,15 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
   <div class="field">
     <label>זמני ניחום</label>
     <textarea id="shiva-hours" placeholder="ניתן להקליד כאן" rows="2" style="resize:none;font-family:inherit;line-height:1.4"></textarea>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px"><span>מיקום:</span><select id="hours-pos" aria-label="מיקום השורה" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="">בגוף המודעה</option><option value="footer">בתחתית מימין</option></select> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('p-times',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('p-times',2)" title="הגדל גופן בתצוגה">＋</button></span></div>
   </div>
   <div class="field">
     <label>זמני תפילות</label>
     <textarea id="shiva-prayers" placeholder="ניתן להקליד כאן" rows="2" style="resize:none;font-family:inherit;line-height:1.4"></textarea>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px"><span>מיקום:</span><select id="prayers-pos" aria-label="מיקום השורה" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="">בגוף המודעה</option><option value="footer">בתחתית מימין</option></select> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('p-times',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('p-times',2)" title="הגדל גופן בתצוגה">＋</button></span></div>
   </div>
 
-  <div class="sec">בשם מי המודעה</div>
+  <div class="sec">בשם מי המודעה <span class="field-fontctrl"><button type="button" onclick="lineFontStep('p-publisher',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('p-publisher',2)" title="הגדל גופן בתצוגה">＋</button></span></div>
   <div class="field">
     <select id="publisher-sel" aria-label="בשם מי המודעה" onchange="handlePublisherSel()">
       <option value="">-- בחרו --</option>
@@ -387,7 +411,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
 
     <div class="sec">פרטי הנפטר/ת</div>
     <div class="field">
-      <label>כינוי/תואר <span style="color:var(--muted);font-weight:400">(אופציונלי)</span></label>
+      <label>כינוי/תואר <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('sp-title',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('sp-title',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
       <textarea id="sym-title" placeholder='הרב, פרופ׳, הגברת...' rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
     <div class="field">
@@ -396,9 +420,17 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <div class="err-msg" id="sym-deceased-err">שדה חובה</div>
     </div>
     <div class="field">
-      <label>סיומת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span></label>
+      <label>סיומת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('sp-suffix',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('sp-suffix',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
       <textarea id="sym-suffix" placeholder='ע"ה / זצ"ל / ז"ל' rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
+  <div class="field">
+    <label>בן/בת ושם האב או האם <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('sp-parent,sp-parent-inline',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('sp-parent,sp-parent-inline',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
+    <textarea id="sym-parent-text" placeholder="למשל: יעקב ורחל" rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;align-items:center;font-size:12px">
+      <select id="sym-parent-mode" aria-label="מילת הקישור" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="free">בן/בת — כפי שהוקלד</option><option value="ben">בן</option><option value="bat">בת</option></select>
+      <select id="sym-parent-pos" aria-label="מיקום השורה" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="below">בשורה מתחת לשם</option><option value="inline">באותה שורה עם השם</option></select>
+    </div>
+  </div>
 
     <div class="sec">פרטי ההלוויה</div>
     <div class="field">
@@ -471,6 +503,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     <div class="field">
       <textarea id="sym-closing" aria-label="שורת סיום" placeholder="ניתן להקליד כאן" rows="3" style="resize:none;font-family:inherit;line-height:1.4"></textarea>
     </div>
+    <div class="sec">שורת תחתית (תושבי בית אל · תנצב"ה · מ.מ.) <span class="field-fontctrl"><button type="button" onclick="lineFontStep('sp-foot-r,sp-foot-c,sp-foot-l',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('sp-foot-r,sp-foot-c,sp-foot-l',2)" title="הגדל גופן בתצוגה">＋</button></span></div>
 
   </div><!-- /tpl-sympathy-fields -->
 
@@ -501,11 +534,11 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       </div>
     </div>
     <div class="field">
-      <label>נוסח שורת "משפחת בית אל אבלה" (אופציונלי)</label>
+      <label>נוסח שורת "משפחת בית אל אבלה" (אופציונלי) <span class="field-fontctrl"><button type="button" onclick="lineFontStep('rp-sub',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('rp-sub',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
       <textarea id="res-sub-override" aria-label="עריכת נוסח שורת משפחת בית אל אבלה" placeholder="ריק = אוטומטי לפי המגדר: משפחת בית אל אבלה בפטירתו/ה של" rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
     <div class="field">
-      <label>כינוי/תואר <span style="color:var(--muted);font-weight:400">(אופציונלי)</span></label>
+      <label>כינוי/תואר <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('rp-title',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('rp-title',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
       <textarea id="res-title" placeholder='הרב, פרופ׳, הגברת...' rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
     <div class="field">
@@ -514,9 +547,17 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <div class="err-msg" id="res-deceased-err">שדה חובה</div>
     </div>
     <div class="field">
-      <label>סיומת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span></label>
+      <label>סיומת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('rp-suffix',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('rp-suffix',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
       <textarea id="res-suffix" placeholder='ע"ה / זצ"ל / ז"ל' rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
     </div>
+  <div class="field">
+    <label>בן/בת ושם האב או האם <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('rp-parent,rp-parent-inline',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('rp-parent,rp-parent-inline',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
+    <textarea id="res-parent-text" placeholder="למשל: יעקב ורחל" rows="1" style="resize:vertical;font-family:inherit;line-height:1.4;min-height:38px"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;align-items:center;font-size:12px">
+      <select id="res-parent-mode" aria-label="מילת הקישור" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="auto">בן/בת לפי המגדר</option><option value="ben">בן</option><option value="bat">בת</option><option value="free">ללא מילת קישור</option></select>
+      <select id="res-parent-pos" aria-label="מיקום השורה" onchange="update()" style="width:auto;padding:4px 8px;font-size:12px"><option value="below">בשורה מתחת לשם</option><option value="inline">באותה שורה עם השם</option></select>
+    </div>
+  </div>
 
     <div class="field">
       <label>שורת ומשתתפת <span style="color:var(--muted);font-weight:400">(אופציונלי)</span> <span class="field-fontctrl"><button type="button" onclick="lineFontStep('rp-mourners-row',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('rp-mourners-row',2)" title="הגדל גופן בתצוגה">＋</button></span></label>
@@ -595,6 +636,7 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
     <div class="field">
       <textarea id="res-closing" aria-label="שורת סיום" placeholder="ניתן להקליד כאן" rows="3" style="resize:none;font-family:inherit;line-height:1.4"></textarea>
     </div>
+    <div class="sec">שורת תחתית (תושבי בית אל · תנצב"ה · מ.מ.) <span class="field-fontctrl"><button type="button" onclick="lineFontStep('rp-foot-r,rp-foot-c,rp-foot-l',-2)" title="הקטן גופן בתצוגה">－</button><button type="button" onclick="lineFontStep('rp-foot-r,rp-foot-c,rp-foot-l',2)" title="הגדל גופן בתצוגה">＋</button></span></div>
 
   </div><!-- /tpl-resident-fields -->
 
@@ -619,15 +661,18 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <div id="tpl1-preview">
                 <div class="obit-opening" id="p-opening">ברוך דיין האמת</div>
                 <div class="obit-sub" id="p-sub">בצער רב וביגון קודר אנו מודיעים על פטירתו של</div>
-        <div class="obit-name-row">
+        <div class="obit-name-row" id="p-namerow">
           <span class="obit-inline-title" id="p-title" style="display:none"></span>
           <span class="obit-name" id="p-name">שם הנפטר/ת</span>
           <span class="obit-inline-suffix" id="p-suffix" style="display:none"></span>
+          <span class="obit-inline-suffix obit-parent-inline" id="p-parent-inline" style="display:none"></span>
         </div>
+                <div class="obit-parent" id="p-parent" style="display:none"></div>
                 <div class="obit-funeral" id="p-funeral" style="display:none"></div>
                 <div class="obit-shiva-block" id="p-shiva" style="display:none"></div>
                 <div class="obit-closing" id="p-closing" style="display:none"></div>
     <div class="obit-publisher" id="p-publisher" style="display:none"></div>
+    <div class="obit-times" id="p-times" style="display:none"></div>
       </div>
 
       <!-- ═══ TEMPLATE 2: sympathy notice ═══ -->
@@ -635,11 +680,13 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
                 <div class="obit-opening" id="sp-opening">ברוך דיין האמת</div>
                 <div class="obit-sub" id="sp-sub-row" style="font-weight:700"><span id="sp-solidarity-phrase">משתתפים באבלו של חברנו</span> <span class="obit-inline-name" id="sp-member">שם החבר</span></div>
                 <div class="obit-sub" id="sp-relation-row" style="font-weight:400">בפטירת <span id="sp-relation">אביו/אמו</span></div>
-        <div class="obit-name-row">
+        <div class="obit-name-row" id="sp-namerow">
           <span class="obit-inline-title" id="sp-title" style="display:none"></span>
           <span class="obit-name" id="sp-deceased">שם הנפטר/ת</span>
           <span class="obit-inline-suffix" id="sp-suffix" style="display:none"></span>
+          <span class="obit-inline-suffix obit-parent-inline" id="sp-parent-inline" style="display:none"></span>
         </div>
+                <div class="obit-parent" id="sp-parent" style="display:none"></div>
                 <div class="obit-funeral" id="sp-funeral" style="display:none"></div>
                 <div class="obit-shiva-block" id="sp-shiva" style="display:none"></div>
                 <div class="obit-closing" id="sp-closing" style="display:none"></div>
@@ -654,11 +701,13 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
       <div id="tpl3-preview" style="display:none">
                 <div class="obit-opening" id="rp-opening">ברוך דיין האמת</div>
                 <div class="obit-sub" id="rp-sub" style="font-weight:700">משפחת בית אל אבלה בפטירתו של</div>
-        <div class="obit-name-row">
+        <div class="obit-name-row" id="rp-namerow">
           <span class="obit-inline-title" id="rp-title" style="display:none"></span>
           <span class="obit-name" id="rp-deceased">שם הנפטר/ת</span>
           <span class="obit-inline-suffix" id="rp-suffix" style="display:none"></span>
+          <span class="obit-inline-suffix obit-parent-inline" id="rp-parent-inline" style="display:none"></span>
         </div>
+                <div class="obit-parent" id="rp-parent" style="display:none"></div>
                 <div class="obit-sub" id="rp-mourners-row" style="display:none;font-weight:700"><span id="rp-mourners-prefix">ומשתתפת באבלה של</span> <span id="rp-mourners"></span></div>
                 <div class="obit-funeral" id="rp-funeral" style="display:none"></div>
                 <div class="obit-shiva-block" id="rp-shiva" style="display:none"></div>
@@ -680,6 +729,17 @@ header p{font-size:12px;color:var(--muted);margin-right:auto}
 </div>
 
 
+
+<div class="cal-overlay" id="adv-overlay" role="dialog" aria-modal="true" aria-label="עריכה מתקדמת" onclick="if(event.target===this)closeAdv()">
+  <div class="cal-box" style="width:440px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column">
+    <div class="cal-header">
+      <button class="cal-nav" onclick="closeAdv()" aria-label="סגור">✕</button>
+      <h3>⚙ עריכה מתקדמת</h3>
+      <span></span>
+    </div>
+    <div id="adv-body" style="padding:12px 14px;direction:rtl;font-family:'Heebo',sans-serif;flex:1;overflow-y:auto"></div>
+  </div>
+</div>
 <div class="cal-overlay" id="saved-overlay" role="dialog" aria-modal="true" aria-label="מודעות שמורות" onclick="if(event.target===this)closeSaved()">
   <div class="cal-box" style="width:380px;max-height:80vh;display:flex;flex-direction:column">
     <div class="cal-header">
@@ -1275,15 +1335,15 @@ var DRAFT_KEY='obit_form_draft';
 var ALL_TEXT_FIELD_IDS=['opening','custom-opening','sub','name','obit-title','suffix',
  'funeral-date','funeral-time','funeral-loc','funeral-loc-sel',
  'publisher-sel','publisher-text','publisher-align','shiva-phrase-sel','shiva-phrase-text','shiva-addr','shiva-hours','shiva-prayers','closing',
- 'funeral-line-override',
+ 'funeral-line-override','adv-json','hours-pos','prayers-pos','parent-mode','parent-text','parent-pos',
  'sym-variant','sym-opening','sym-custom-opening','sym-solidarity-sel','sym-solidarity-text','sym-member-name','sym-relation-sel','sym-relation-text',
  'sym-title','sym-deceased-name','sym-suffix','sym-funeral-date','sym-funeral-time',
  'sym-funeral-loc','sym-funeral-loc-sel','sym-shiva-phrase-sel','sym-shiva-phrase-text','sym-shiva-addr','sym-shiva-hours','sym-shiva-prayers','sym-closing',
- 'sym-funeral-line-override',
+ 'sym-funeral-line-override','sym-parent-mode','sym-parent-text','sym-parent-pos',
  'res-opening','res-custom-opening','res-title','res-deceased-name','res-suffix','res-sub-override','res-mourners-prefix','res-mourners',
  'res-funeral-date','res-funeral-time','res-funeral-loc','res-funeral-loc-sel',
  'res-shiva-phrase-sel','res-shiva-phrase-text','res-shiva-addr','res-shiva-hours','res-shiva-prayers','res-closing',
- 'res-funeral-line-override'
+ 'res-funeral-line-override','res-parent-mode','res-parent-text','res-parent-pos'
 ];
 /* Canonical list of every persisted checkbox field */
 var ALL_CHECKBOX_FIELD_IDS=['funeral-past','sym-funeral-past','res-funeral-past',
@@ -1351,7 +1411,7 @@ function clearForm(){
   ['opening','custom-opening','sub','name','obit-title','suffix',
    'funeral-date','funeral-time','funeral-loc','funeral-loc-sel','funeral-line-override',
    'shiva-phrase-sel','shiva-phrase-text','shiva-addr','shiva-hours','shiva-prayers',
-   'publisher-sel','publisher-text','closing',
+   'publisher-sel','publisher-text','closing','adv-json','hours-pos','prayers-pos','parent-mode','parent-text','parent-pos','sym-parent-mode','sym-parent-text','sym-parent-pos','res-parent-mode','res-parent-text','res-parent-pos',
    'sym-opening','sym-custom-opening','sym-member-name','sym-relation-sel',
    'sym-solidarity-sel','sym-solidarity-text','sym-relation-text',
    'sym-title','sym-deceased-name','sym-suffix',
@@ -1369,7 +1429,8 @@ function clearForm(){
   /* Reset selects to first option */
   ['opening','sym-opening','res-opening',
    'funeral-loc-sel','sym-funeral-loc-sel','res-funeral-loc-sel',
-   'sym-relation-sel','sym-solidarity-sel','publisher-sel','publisher-align','shiva-phrase-sel','sym-shiva-phrase-sel','res-shiva-phrase-sel'
+   'sym-relation-sel','sym-solidarity-sel','publisher-sel','publisher-align','shiva-phrase-sel','sym-shiva-phrase-sel','res-shiva-phrase-sel',
+   'hours-pos','prayers-pos','parent-mode','parent-pos','sym-parent-mode','sym-parent-pos','res-parent-mode','res-parent-pos'
   ].forEach(function(id){var el=v(id);if(el)el.selectedIndex=0;});
   /* Reset gender radios */
   var gm=document.querySelector('input[name="gender"][value="m"]');if(gm)gm.checked=true;
@@ -1414,13 +1475,16 @@ function distributeSpace(){
   /* Publisher: absolute positioned - subtract from available space */
   var publisher=document.getElementById('p-publisher');
   var publisherH=(publisher&&publisher.textContent.trim())?publisher.offsetHeight+8:0;
+  var timesEl=document.getElementById('p-times');
+  var timesH=(timesEl&&timesEl.style.display!=='none'&&timesEl.textContent.trim())?timesEl.offsetHeight+8:0;
+  if(timesH>publisherH)publisherH=timesH;
 
   /* Available for content */
   var availH=totalH-footerH-publisherH-10;
 
   /* Measure content elements */
   var contentEls=Array.from(preview.querySelectorAll(
-    '.obit-opening,.obit-sub,.obit-name-row,.obit-funeral,.obit-shiva-block,.obit-closing'
+    '.obit-opening,.obit-sub,.obit-name-row,.obit-parent,.obit-funeral,.obit-shiva-block,.obit-closing'
   )).filter(function(el){return el.offsetHeight>0;});
 
   if(!contentEls.length)return;
@@ -1557,7 +1621,8 @@ function convFields(pre){
     fdate:pre+'funeral-date',ftime:pre+'funeral-time',locSel:pre+'funeral-loc-sel',loc:pre+'funeral-loc',
     fover:pre+'funeral-line-override',fpast:pre+'funeral-past',ftil:pre+'funeral-time-il',
     shSel:pre+'shiva-phrase-sel',shText:pre+'shiva-phrase-text',shAddr:pre+'shiva-addr',shHours:pre+'shiva-hours',shPray:pre+'shiva-prayers',
-    closing:pre+'closing'
+    closing:pre+'closing',
+    pMode:pre+'parent-mode',pText:pre+'parent-text',pPos:pre+'parent-pos'
   };
 }
 function convSelText(selId,txtId){
@@ -1584,7 +1649,8 @@ function convertTemplate(targetKey){
     opening:convSelText(sf.opening,sf.customOpening),
     title:val(sf.title),deceased:val(sf.deceased),suffix:val(sf.suffix),
     fdate:val(sf.fdate),ftime:val(sf.ftime),fover:val(sf.fover),fpast:chk(sf.fpast),ftil:chk(sf.ftil),
-    shiva:convSelText(sf.shSel,sf.shText),shAddr:val(sf.shAddr),shHours:val(sf.shHours),shPray:val(sf.shPray),closing:val(sf.closing)
+    shiva:convSelText(sf.shSel,sf.shText),shAddr:val(sf.shAddr),shHours:val(sf.shHours),shPray:val(sf.shPray),closing:val(sf.closing),
+    pMode:val(sf.pMode),pText:val(sf.pText),pPos:val(sf.pPos)
   };
   var ls=v(sf.locSel);
   d.loc=!ls?'':(ls.value==='custom'?val(sf.loc):(ls.value==='default'?'בית העלמין בבית אל':ls.value));
@@ -1612,6 +1678,12 @@ function convertTemplate(targetKey){
   }
   convSetSel(tf.shSel,tf.shText,d.shiva);
   setV(tf.shAddr,d.shAddr);setV(tf.shHours,d.shHours);setV(tf.shPray,d.shPray);setV(tf.closing,d.closing);
+  /* parent line (בן/בת ושם האב) */
+  setV(tf.pText,d.pText);
+  var pm=v(tf.pMode);
+  if(pm){pm.value=d.pMode;if(pm.value!==d.pMode){
+    var rm=d.pMode==='auto'?(gSrc==='f'?'bat':'ben'):'free';pm.value=rm;if(pm.value!==rm)pm.selectedIndex=0;}}
+  var pp=v(tf.pPos);if(pp){pp.value=d.pPos||'below';if(pp.value!==(d.pPos||'below'))pp.selectedIndex=0;}
   /* gender (the sub-line text is intentionally NOT transferred) */
   if(gSrc){
     if(T.pre===''){var r=document.querySelector('input[name="gender"][value="'+gSrc+'"]');if(r)r.checked=true;}
@@ -1632,6 +1704,160 @@ function convertTemplate(targetKey){
   setTimeout(function(){if(typeof autoGrowAllTextareas==='function')autoGrowAllTextareas();},100);
   if(lost.length){try{alert('הפרטים הועברו. לא הועבר (אין לו מקום בתבנית החדשה): '+lost.join(', ')+'.\nהנתונים נשארו בתבנית המקורית.');}catch(e){}}
 }
+
+/* ══ ADVANCED EDITING: modular blocks ══ */
+var ADV_BLOCKS={
+  personal:{container:'tpl1-preview',flow:['p-opening','p-sub','p-namerow','p-parent','p-funeral','p-shiva','p-closing'],fixed:['p-times','p-publisher']},
+  sympathy:{container:'tpl2-preview',flow:['sp-opening','sp-sub-row','sp-relation-row','sp-namerow','sp-parent','sp-funeral','sp-shiva','sp-closing'],fixed:['sp-footer']},
+  resident:{container:'tpl3-preview',flow:['rp-opening','rp-sub','rp-namerow','rp-parent','rp-mourners-row','rp-funeral','rp-shiva','rp-closing'],fixed:['rp-footer']}
+};
+var ADV_LABELS={
+  'p-opening':'שורת פתיחה','p-sub':'שורה שנייה (מודיעים על פטירת)','p-namerow':'שם הנפטר/ת','p-parent':'בן/בת ושם האב/האם','p-funeral':'הלוויה','p-shiva':'שבעה','p-closing':'הערות','p-times':'תחתית ימין — ניחום/תפילות','p-publisher':'תחתית שמאל — חתימה',
+  'sp-opening':'שורת פתיחה','sp-sub-row':'משתתפים באבלו של + שם','sp-relation-row':'בפטירת + קרבה','sp-namerow':'שם הנפטר/ת','sp-parent':'בן/בת ושם האב/האם','sp-funeral':'הלוויה','sp-shiva':'שבעה','sp-closing':'שורת סיום','sp-footer':'שורת תחתית',
+  'rp-opening':'שורת פתיחה','rp-sub':'משפחת בית אל אבלה','rp-namerow':'שם הנפטר/ת','rp-parent':'בן/בת ושם האב/האם','rp-mourners-row':'ומשתתפת באבלה של','rp-funeral':'הלוויה','rp-shiva':'שבעה','rp-closing':'שורת סיום','rp-footer':'שורת תחתית'
+};
+var ADV_FONT_IDS={'p-namerow':'p-name','sp-namerow':'sp-deceased','rp-namerow':'rp-deceased','sp-sub-row':'sp-sub-row,sp-member','sp-footer':'sp-foot-r,sp-foot-c,sp-foot-l','rp-footer':'rp-foot-r,rp-foot-c,rp-foot-l'};
+var ADV_NO_TEXT={'p-namerow':1,'sp-namerow':1,'rp-namerow':1,'sp-footer':1,'rp-footer':1};
+var ADV_NO_ALIGN={'p-times':1,'p-publisher':1,'sp-footer':1,'rp-footer':1};
+var ADV_EDITING=null;
+function advAll(){try{var o=JSON.parse((v('adv-json')&&v('adv-json').value)||'{}');return(o&&typeof o==='object')?o:{};}catch(e){return {};}}
+function advCfg(){return advAll()[ACTIVE_TPL]||{};}
+function advHasEdits(c){c=c||advCfg();return !!(c.order||(c.hid&&Object.keys(c.hid).length)||(c.al&&Object.keys(c.al).length)||(c.bd&&Object.keys(c.bd).length)||(c.tx&&Object.keys(c.tx).length)||(c.custom&&c.custom.length));}
+function advSave(cfg){
+  var a=advAll();
+  ['hid','al','bd','tx'].forEach(function(k){if(cfg[k]&&!Object.keys(cfg[k]).length)delete cfg[k];});
+  if(cfg.custom&&!cfg.custom.length)delete cfg.custom;
+  if(advHasEdits(cfg))a[ACTIVE_TPL]=cfg;else delete a[ACTIVE_TPL];
+  var t=v('adv-json');if(t)t.value=Object.keys(a).length?JSON.stringify(a):'';
+  update();renderAdvPanel();
+}
+function advIds(cfg){
+  var T=ADV_BLOCKS[ACTIVE_TPL];if(!T)return [];
+  var customIds=(cfg.custom||[]).map(function(c){return c.id;});
+  var base=T.flow.concat(customIds);
+  var order=(cfg.order||[]).filter(function(id){return base.indexOf(id)>=0;});
+  base.forEach(function(id){if(order.indexOf(id)<0)order.push(id);});
+  return order;
+}
+function applyAdvanced(){
+  var T=ADV_BLOCKS[ACTIVE_TPL];if(!T)return;
+  var cont=document.getElementById(T.container);if(!cont)return;
+  var cfg=advCfg();
+  var customs=cfg.custom||[];
+  Array.prototype.slice.call(cont.querySelectorAll('.adv-custom')).forEach(function(e){
+    if(!customs.some(function(c){return c.id===e.id;}))e.parentNode.removeChild(e);
+  });
+  var ref=Array.prototype.slice.call(cont.children).filter(function(ch){return T.fixed.indexOf(ch.id)>=0;})[0]||null;
+  customs.forEach(function(c){
+    var e=document.getElementById(c.id);
+    if(!e){e=document.createElement('div');e.id=c.id;e.className='obit-sub adv-custom';e.style.fontWeight='400';cont.insertBefore(e,ref);}
+    e.textContent=c.text||'';
+  });
+  /* order */
+  advIds(cfg).forEach(function(id){var e=document.getElementById(id);if(e)cont.insertBefore(e,ref);});
+  /* per block */
+  T.flow.concat(T.fixed,customs.map(function(c){return c.id;})).forEach(function(id){
+    var e=document.getElementById(id);if(!e)return;
+    var isCustom=e.classList.contains('adv-custom');
+    if(e.dataset.fw0===undefined)e.dataset.fw0=e.style.fontWeight||'';
+    var tx=cfg.tx&&cfg.tx[id];
+    if(tx&&!ADV_NO_TEXT[id]){e.textContent=tx;e.style.display='';}
+    if(isCustom&&!(e.textContent||'').trim())e.style.display='none';
+    else if(isCustom&&!(cfg.hid&&cfg.hid[id]))e.style.display='';
+    if(cfg.hid&&cfg.hid[id])e.style.display='none';
+    var al=cfg.al&&cfg.al[id];
+    if(!ADV_NO_ALIGN[id]){
+      if(/namerow$/.test(id))e.style.justifyContent=al==='right'?'flex-start':(al==='left'?'flex-end':(al==='center'?'center':''));
+      else{e.style.textAlign=al||'';e.style.alignSelf=al?'stretch':'';}
+    }
+    var bd=cfg.bd&&cfg.bd[id];
+    e.style.fontWeight=bd==='b'?'900':(bd==='n'?'400':e.dataset.fw0);
+  });
+}
+function openAdv(){document.getElementById('adv-overlay').classList.add('open');renderAdvPanel();}
+function closeAdv(){document.getElementById('adv-overlay').classList.remove('open');ADV_EDITING=null;}
+function advEsc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function renderAdvPanel(){
+  var body=document.getElementById('adv-body');if(!body)return;
+  var T=ADV_BLOCKS[ACTIVE_TPL];if(!T)return;
+  var cfg=advCfg();var order=advIds(cfg);
+  var customs={};(cfg.custom||[]).forEach(function(c){customs[c.id]=c;});
+  function row(id,idx,total,isFixed){
+    var isC=!!customs[id];var hid=cfg.hid&&cfg.hid[id];var al=(cfg.al&&cfg.al[id])||'';var bd=(cfg.bd&&cfg.bd[id])||'';var tx=cfg.tx&&cfg.tx[id];
+    var label=isC?'שורה חופשית':(ADV_LABELS[id]||id);
+    var fids=ADV_FONT_IDS[id]||id;
+    var h='<div class="adv-row'+(hid?' adv-off':'')+'"><div class="adv-name"><span>'+label+(tx?' ✎':'')+'</span><button type="button" onclick="advAct(\''+id+'\',\'hide\')">'+(hid?'👁 הצג':'🚫 הסתר')+'</button></div><div class="adv-btns">';
+    if(!isFixed)h+='<button type="button" onclick="advAct(\''+id+'\',\'up\')" '+(idx===0?'disabled':'')+'>▲</button><button type="button" onclick="advAct(\''+id+'\',\'down\')" '+(idx===total-1?'disabled':'')+'>▼</button>';
+    h+='<button type="button" onclick="lineFontStep(\''+fids+'\',-2)">א−</button><button type="button" onclick="lineFontStep(\''+fids+'\',2)">א+</button>';
+    if(!ADV_NO_ALIGN[id])h+='<button type="button" class="'+(al==='right'?'on':'')+'" onclick="advAct(\''+id+'\',\'al:right\')">ימין</button><button type="button" class="'+(al==='center'?'on':'')+'" onclick="advAct(\''+id+'\',\'al:center\')">מרכז</button><button type="button" class="'+(al==='left'?'on':'')+'" onclick="advAct(\''+id+'\',\'al:left\')">שמאל</button>';
+    h+='<button type="button" class="'+(bd==='b'?'on':'')+'" onclick="advAct(\''+id+'\',\'bold\')"><b>B</b></button>';
+    if(!ADV_NO_TEXT[id])h+='<button type="button" onclick="advAct(\''+id+'\',\'edit\')">✎ טקסט</button>';
+    if(isC)h+='<button type="button" onclick="advAct(\''+id+'\',\'del\')">🗑</button>';
+    h+='</div>';
+    if(ADV_EDITING===id){
+      var cur=isC?customs[id].text:(tx!==undefined?tx:((document.getElementById(id)||{}).innerText||''));
+      h+='<textarea id="adv-edit-ta" placeholder="הטקסט שיופיע בשורה זו">'+advEsc(cur)+'</textarea><div class="adv-btns" style="margin-top:4px"><button type="button" onclick="advAct(\''+id+'\',\'save\')">שמור</button>'+(isC?'':'<button type="button" onclick="advAct(\''+id+'\',\'auto\')">חזרה לטקסט האוטומטי</button>')+'<button type="button" onclick="ADV_EDITING=null;renderAdvPanel()">ביטול</button></div>';
+    }
+    return h+'</div>';
+  }
+  var html='<div style="font-size:12px;color:#555;margin-bottom:8px">כאן אפשר להסתיר, להזיז ולעצב כל שורה במודעה, ולהוסיף שורות חופשיות. שינויי התוכן נעשים בטופס; כאן רק המבנה והעיצוב. הכל נשמר עם הטיוטה והמודעה השמורה.</div>';
+  html+='<div class="adv-top"><button type="button" onclick="advAct(null,\'add\')">＋ הוסף שורת טקסט</button><button type="button" onclick="if(confirm(\'לאפס את כל העריכה המתקדמת בתבנית זו?\'))advAct(null,\'reset\')">↺ איפוס</button></div>';
+  order.forEach(function(id,i){html+=row(id,i,order.length,false);});
+  html+='<div style="font-size:12px;font-weight:700;margin:10px 0 6px">שורות תחתית (קבועות במקומן)</div>';
+  T.fixed.forEach(function(id){html+=row(id,0,1,true);});
+  body.innerHTML=html;
+  var ta=document.getElementById('adv-edit-ta');if(ta)ta.focus();
+}
+function advAct(id,act){
+  var cfg=JSON.parse(JSON.stringify(advCfg()));
+  cfg.hid=cfg.hid||{};cfg.al=cfg.al||{};cfg.bd=cfg.bd||{};cfg.tx=cfg.tx||{};
+  if(act==='add'){
+    cfg.custom=cfg.custom||[];
+    var n=1;while(cfg.custom.some(function(c){return c.id==='adv-c'+n;})||document.getElementById('adv-c'+n))n++;
+    var nid='adv-c'+n;cfg.custom.push({id:nid,text:'טקסט חדש'});ADV_EDITING=nid;
+    cfg.order=advIds(cfg);
+    return advSave(cfg);
+  }
+  if(act==='reset'){ADV_EDITING=null;return advSave({});}
+  var order=advIds(cfg);
+  if(act==='hide'){if(cfg.hid[id])delete cfg.hid[id];else cfg.hid[id]=1;}
+  else if(act==='up'||act==='down'){
+    var i=order.indexOf(id),j=act==='up'?i-1:i+1;
+    if(i>=0&&j>=0&&j<order.length){var t=order[i];order[i]=order[j];order[j]=t;cfg.order=order;}
+  }
+  else if(act.indexOf('al:')===0){var a=act.slice(3);if(cfg.al[id]===a)delete cfg.al[id];else cfg.al[id]=a;}
+  else if(act==='bold'){var b=cfg.bd[id];if(!b)cfg.bd[id]='b';else if(b==='b')cfg.bd[id]='n';else delete cfg.bd[id];}
+  else if(act==='edit'){ADV_EDITING=ADV_EDITING===id?null:id;return renderAdvPanel();}
+  else if(act==='save'){
+    var ta=document.getElementById('adv-edit-ta');var val=ta?ta.value:'';
+    var cu=(cfg.custom||[]).filter(function(c){return c.id===id;})[0];
+    if(cu)cu.text=val;else if(val.trim())cfg.tx[id]=val;else delete cfg.tx[id];
+    ADV_EDITING=null;
+  }
+  else if(act==='auto'){delete cfg.tx[id];ADV_EDITING=null;}
+  else if(act==='del'){cfg.custom=(cfg.custom||[]).filter(function(c){return c.id!==id;});cfg.order=(cfg.order||[]).filter(function(x){return x!==id;});delete LINE_FONT_OVR[id];ADV_EDITING=null;
+    var de=document.getElementById(id);if(de&&de.parentNode)de.parentNode.removeChild(de);}
+  advSave(cfg);
+}
+function buildNoticeTextFromDom(){
+  var T=ADV_BLOCKS[ACTIVE_TPL];var cont=T&&document.getElementById(T.container);if(!cont)return '';
+  var shown=function(e){return e&&e.style.display!=='none';};
+  var sections=[];
+  Array.prototype.slice.call(cont.children).forEach(function(ch){
+    if(!shown(ch))return;
+    var t='';
+    if(/namerow$/.test(ch.id)){
+      t=Array.prototype.slice.call(ch.children).filter(shown).map(function(x){return x.textContent.trim();}).filter(Boolean).join(' ');
+    }else if(T.fixed.indexOf(ch.id)>=0&&/footer$/.test(ch.id)){
+      t=Array.prototype.slice.call(ch.children).filter(shown).map(function(x){return x.textContent.trim();}).filter(Boolean).join('\n');
+    }else{t=(ch.innerText||ch.textContent||'').trim();}
+    if(!t)return;
+    if((/namerow$/.test(ch.id)||/-parent$/.test(ch.id))&&sections.length)sections[sections.length-1]+='\n'+t;
+    else sections.push(t);
+  });
+  return sections.join('\n\n');
+}
+
 function symIsEmp(){var e=document.getElementById('sym-variant');return !!(e&&e.value==='employee');}
 function applySymVariantUI(){
   var emp=symIsEmp();
@@ -1654,6 +1880,7 @@ function applySymVariantUI(){
   t('sp-foot-l',emp?'מ.מ. בית אל':'מועצה מקומית בית אל');
   var sm=document.getElementById('sp-member');if(sm)sm.style.display=emp?'block':'';
   renderConvertRow();
+  var ab=document.getElementById('adv-open-btn');if(ab)ab.textContent='⚙ עריכה מתקדמת'+(advHasEdits()?' (פעילה)':'');
 }
 function symTplLabel(long){
   if(ACTIVE_TPL==='sympathy'&&symIsEmp())return long?'השתתפות באבל — עובד המועצה':'השתתפות — עובד המועצה';
@@ -1857,6 +2084,28 @@ function handleLocSel(){
 
 
 
+
+/* ── "בן/בת ושם האב/האם" line ── */
+function parentLineText(pre){
+  var t=v(pre+'parent-text');var txt=t?t.value.trim():'';if(!txt)return '';
+  var m=v(pre+'parent-mode');var mode=m?m.value:'free';
+  var pref='';
+  if(mode==='ben')pref='בן ';
+  else if(mode==='bat')pref='בת ';
+  else if(mode==='auto'){
+    var g=pre===''?document.querySelector('input[name="gender"]:checked'):(pre==='res-'?document.querySelector('input[name="res-gender"]:checked'):null);
+    pref=(g&&g.value==='f')?'בת ':'בן ';
+  }
+  return pref+txt;
+}
+function showParentLine(pre,letter){
+  var line=parentLineText(pre);
+  var posEl=v(pre+'parent-pos');var inline=posEl&&posEl.value==='inline';
+  var below=v(letter+'-parent'),inl=v(letter+'-parent-inline');
+  if(below){if(line&&!inline){below.style.display='';below.textContent=line;}else{below.style.display='none';below.textContent='';}}
+  if(inl){if(line&&inline){inl.style.display='inline';inl.textContent=line;}else{inl.style.display='none';inl.textContent='';}}
+}
+
 function update(){
   var openV=v('opening').value;
   v('custom-field').style.display=openV==='custom'?'':'none';
@@ -1887,6 +2136,7 @@ function update(){
   v('p-name').textContent=(name&&name.length>0)?name:'שם הנפטר/ת';
   if(ACTIVE_TPL==='personal')setTimeout(fitNameRow,0);
   showI('p-suffix',suffix);
+  showParentLine('','p');
 
   var fl=[];
   var fLineOverride=v('funeral-line-override')?v('funeral-line-override').value.trim():'';
@@ -1906,14 +2156,17 @@ function update(){
   var shivaPhrase=getShivaPhrase();
   if(shivaAddr)sl.push(shivaPhrase+' '+shivaAddr);
   else if(shivaPhrase!=='המשפחה יושבת שבעה')sl.push(shivaPhrase+'...');
-  if(shivaHours)sl.push('זמני ניחום: '+shivaHours);
-  if(shivaPrayers)sl.push('זמני תפילות: '+shivaPrayers);
+  var hoursPos=v('hours-pos')?v('hours-pos').value:'',prayersPos=v('prayers-pos')?v('prayers-pos').value:'';
+  var footTimes=[];
+  if(shivaHours){if(hoursPos==='footer')footTimes.push('זמני ניחום: '+shivaHours);else sl.push('זמני ניחום: '+shivaHours);}
+  if(shivaPrayers){if(prayersPos==='footer')footTimes.push('זמני תפילות: '+shivaPrayers);else sl.push('זמני תפילות: '+shivaPrayers);}
   showLines('p-shiva','obit-shiva-line',sl);
+  show('p-times',footTimes.join('\n'));
 
   var pubSel=v('publisher-sel')?v('publisher-sel').value:'';
   var publisher=pubSel==='custom'?(v('publisher-text')?v('publisher-text').value.trim()||'':pubSel):pubSel;
   show('p-publisher',publisher);
-  var pubEl=v('p-publisher'),pubAl=v('publisher-align');if(pubEl)pubEl.classList.toggle('pub-center',!!(pubAl&&pubAl.value==='center'));
+  var pubEl=v('p-publisher'),pubAl=v('publisher-align');var hasTimes=footTimes.length>0;if(pubEl){pubEl.classList.toggle('pub-center',!!(pubAl&&pubAl.value==='center')&&!hasTimes);pubEl.classList.toggle('pub-narrow',hasTimes);}
   setTimeout(fitClosing,0);
   show('p-closing',closing);
 
@@ -1952,6 +2205,7 @@ function update(){
     showI('rp-title',resTitle);
     v('rp-deceased').textContent=(resName&&resName.length>0)?resName:'שם הנפטר/ת';
     showI('rp-suffix',resSuffix);
+    showParentLine('res-','rp');
 
     var resMournersPrefix=v('res-mourners-prefix')?v('res-mourners-prefix').value.trim():'ומשתתפת באבלה של';
     if(resMourners||resMournersPrefix){
@@ -2039,6 +2293,7 @@ function update(){
     showI('sp-title',symTitle);
     v('sp-deceased').textContent=(deceasedName&&deceasedName.length>0)?deceasedName:'שם הנפטר/ת';
     showI('sp-suffix',symSuffix);
+    showParentLine('sym-','sp');
 
     /* Funeral lines - same logic as template 1 */
     var symFl=[];
@@ -2075,6 +2330,7 @@ function update(){
 
   }
 
+  applyAdvanced();
   applyLineFontOverrides();
   setTimeout(applyLineFontOverrides,30);
   distributeSpace();
@@ -2113,7 +2369,8 @@ function applyLineFontOverrides(){
 
 function resetLineFontOverrides(){
   LINE_FONT_OVR={};
-  ['p-opening','p-sub','p-name','p-funeral','p-shiva','p-closing',
+  ['p-opening','p-sub','p-name','p-title','p-suffix','p-parent','p-parent-inline','p-funeral','p-shiva','p-times','p-publisher','p-closing',
+   'sp-title','sp-suffix','sp-parent','sp-parent-inline','sp-foot-r','sp-foot-c','sp-foot-l','rp-title','rp-suffix','rp-parent','rp-parent-inline','rp-foot-r','rp-foot-c','rp-foot-l',
    'sp-opening','sp-sub-row','sp-member','sp-relation-row','sp-deceased','sp-funeral','sp-shiva','sp-closing',
    'rp-opening','rp-sub','rp-deceased','rp-mourners-row','rp-funeral','rp-shiva','rp-closing'
   ].forEach(function(id){
@@ -2247,9 +2504,11 @@ function fitNameRow(){
   if(row.scrollWidth===0)return;
   /* reset to base sizes first */
   var baseName=120, baseSide=36, minName=44, minSide=16;
+  var parEl=row.querySelector('.obit-parent-inline');
   nameEl.style.fontSize=baseName+'px';
   if(titleEl)titleEl.style.fontSize=baseSide+'px';
   if(suffixEl)suffixEl.style.fontSize=baseSide+'px';
+  if(parEl)parEl.style.fontSize=baseSide+'px';
 
   var maxWidth=1122-104; /* obit width minus left+right padding (52px each) */
   var attempts=0;
@@ -2265,6 +2524,7 @@ function fitNameRow(){
       curSide=Math.max(minSide,curSide-1);
       if(titleEl)titleEl.style.fontSize=curSide+'px';
       if(suffixEl)suffixEl.style.fontSize=curSide+'px';
+      if(parEl)parEl.style.fontSize=curSide+'px';
     }
     attempts++;
   }
@@ -2522,6 +2782,7 @@ function submitContact(){
 
 // ── SHARE NOTICE AS TEXT ──
 function buildNoticeText(){
+  if(advHasEdits())return buildNoticeTextFromDom();
   var sections=[];
   function textOf(id){
     var el=document.getElementById(id);
@@ -2548,24 +2809,25 @@ function buildNoticeText(){
 
   if(ACTIVE_TPL==='personal'){
     pushSection([textOf('p-opening')]);
-    pushSection([textOf('p-sub'),combinedOf(['p-title','p-name','p-suffix'])]);
+    pushSection([textOf('p-sub'),combinedOf(['p-title','p-name','p-suffix','p-parent-inline']),textOf('p-parent')]);
     pushSection(multilineOf('p-funeral','obit-funeral-line'));
     pushSection(multilineOf('p-shiva','obit-shiva-line'));
     pushSection([textOf('p-closing')]);
+    pushSection([textOf('p-times'),textOf('p-publisher')]);
   } else if(ACTIVE_TPL==='sympathy'){
     pushSection([textOf('sp-opening')]);
-    pushSection([combinedOf(['sp-solidarity-phrase','sp-member']),textOf('sp-relation-row'),combinedOf(['sp-title','sp-deceased','sp-suffix'])]);
+    pushSection([combinedOf(['sp-solidarity-phrase','sp-member']),textOf('sp-relation-row'),combinedOf(['sp-title','sp-deceased','sp-suffix','sp-parent-inline']),textOf('sp-parent')]);
     pushSection(multilineOf('sp-funeral','obit-funeral-line'));
     pushSection(multilineOf('sp-shiva','obit-shiva-line'));
     pushSection([textOf('sp-closing')]);
     pushSection([textOf('sp-foot-r'),textOf('sp-foot-c'),textOf('sp-foot-l')]);
   } else if(ACTIVE_TPL==='resident'){
     pushSection([textOf('rp-opening')]);
-    pushSection([textOf('rp-sub'),combinedOf(['rp-title','rp-deceased','rp-suffix']),textOf('rp-mourners-row')]);
+    pushSection([textOf('rp-sub'),combinedOf(['rp-title','rp-deceased','rp-suffix','rp-parent-inline']),textOf('rp-parent'),textOf('rp-mourners-row')]);
     pushSection(multilineOf('rp-funeral','obit-funeral-line'));
     pushSection(multilineOf('rp-shiva','obit-shiva-line'));
     pushSection([textOf('rp-closing')]);
-    pushSection(['תושבי בית אל','תנצב"ה','מועצה מקומית בית אל']);
+    pushSection([textOf('rp-foot-r'),textOf('rp-foot-c'),textOf('rp-foot-l')]);
   }
   return sections.join('\n\n');
 }
