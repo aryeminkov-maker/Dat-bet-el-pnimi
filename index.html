@@ -223,6 +223,7 @@ body.adv-dragging-body,body.adv-dragging-body *{cursor:grabbing!important}
     <button type="button" id="tools-btn" onclick="toggleToolsMenu(event)">⚙ כלים ▾</button>
     <div class="tools-pop" id="tools-pop" hidden>
       <button type="button" id="tools-adv" onclick="advToggleMode()">✏️ עריכה מתקדמת בתצוגה</button>
+      <button type="button" id="tools-sync" onclick="closeToolsMenu();openSaved(true)">☁ סנכרון בין מכשירים</button>
       <button type="button" id="tools-conv" onclick="toggleConvSub(event)">↔ העבר לתבנית אחרת ▸</button>
       <div id="convert-row" hidden></div>
     </div>
@@ -759,6 +760,20 @@ body.adv-dragging-body,body.adv-dragging-body *{cursor:grabbing!important}
       <h3>📋 מודעות שמורות</h3>
       <span></span>
     </div>
+    <div id="sync-bar" style="padding:8px 16px;direction:rtl;font-family:'Heebo',sans-serif;font-size:12px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span id="sync-status" style="flex:1;color:#555">☁ סנכרון בין מכשירים: לא מוגדר</span>
+      <button type="button" class="cal-fbtn" id="sync-now-btn" onclick="syncNow(true)" style="padding:3px 10px;font-size:12px">🔄 סנכרן</button>
+      <button type="button" class="cal-fbtn" onclick="syncToggleCfg()" style="padding:3px 10px;font-size:12px">⚙ הגדרות</button>
+    </div>
+    <div id="sync-cfg" style="display:none;padding:10px 16px;direction:rtl;font-family:'Heebo',sans-serif;font-size:13px;border-bottom:1px solid #eee;background:#faf8f3">
+      <label style="display:block;margin-bottom:6px">כתובת השירות (Apps Script)<input id="sync-url" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;box-sizing:border-box;padding:6px;margin-top:2px"></label>
+      <label style="display:block;margin-bottom:8px">מפתח גישה<input id="sync-key" type="text" dir="ltr" autocomplete="off" style="width:100%;box-sizing:border-box;padding:6px;margin-top:2px"></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="cal-fbtn primary" onclick="syncSaveCfgUI()">שמור ובדוק</button>
+        <button type="button" class="cal-fbtn" onclick="syncDisconnect()" style="color:#c0392b;border-color:#c0392b">נתק</button>
+      </div>
+      <div style="font-size:11px;color:#666;margin-top:6px">ההגדרה נשמרת במכשיר הזה בלבד — יש להזין אותה פעם אחת בכל מכשיר.</div>
+    </div>
     <div style="padding:16px;direction:rtl;font-family:'Heebo',sans-serif;flex:1;overflow-y:auto" id="saved-list">
     </div>
     <div class="cal-footer" style="justify-content:space-between">
@@ -1203,11 +1218,15 @@ function saveCurrentNotice(){
   });
   if(saved.length>50)saved=saved.slice(0,50);
   setSaved(saved);
+  syncSoon();
 }
 
-function openSaved(){
+function openSaved(showCfg){
   renderSavedList();
   document.getElementById('saved-overlay').classList.add('open');
+  syncStatus();
+  if(showCfg===true){syncToggleCfg(true);}
+  else syncSoon();
 }
 function closeSaved(){document.getElementById('saved-overlay').classList.remove('open');}
 
@@ -1266,10 +1285,97 @@ function loadSaved(id){
 }
 
 function deleteSaved(id){
-  var saved=getSaved().filter(function(s){return s.id!==id;});
-  setSaved(saved);
+  var all=getSaved();
+  var it=all.find(function(s){return s.id===id;});
+  if(it&&it.synced)syncAddDel(id);
+  setSaved(all.filter(function(s){return s.id!==id;}));
   renderSavedList();
+  syncSoon();
 }
+
+/* ── CROSS-DEVICE SYNC (Apps Script + Google Sheets) — saved notices only ── */
+var SYNC_CFG_KEY='obit_sync_cfg',SYNC_DEL_KEY='obit_sync_del';
+var SYNC_BUSY=false,SYNC_TIMER=null,SYNC_STATE={msg:'',ok:null,at:0};
+function syncCfg(){try{return JSON.parse(localStorage.getItem(SYNC_CFG_KEY))||{};}catch(e){return{};}}
+function syncWriteCfg(c){try{localStorage.setItem(SYNC_CFG_KEY,JSON.stringify(c));}catch(e){}}
+function syncDels(){try{return JSON.parse(localStorage.getItem(SYNC_DEL_KEY))||[];}catch(e){return[];}}
+function syncWriteDels(a){try{localStorage.setItem(SYNC_DEL_KEY,JSON.stringify(a));}catch(e){}}
+function syncAddDel(id){var d=syncDels();if(d.indexOf(id)<0){d.push(id);syncWriteDels(d);}}
+function syncConfigured(){var c=syncCfg();return !!(c.url&&c.key);}
+function syncStatus(msg,ok){
+  if(msg!==undefined)SYNC_STATE={msg:msg,ok:ok===undefined?null:ok,at:Date.now()};
+  var el=document.getElementById('sync-status');if(!el)return;
+  var txt,col='#555';
+  if(!syncConfigured()){txt='☁ סנכרון בין מכשירים: לא מוגדר';}
+  else if(SYNC_STATE.msg){txt='☁ '+SYNC_STATE.msg;if(SYNC_STATE.ok===false)col='#c0392b';else if(SYNC_STATE.ok===true)col='#1a6b3a';}
+  else txt='☁ סנכרון מוגדר';
+  el.textContent=txt;el.style.color=col;
+}
+function syncToggleCfg(forceOpen){
+  var box=document.getElementById('sync-cfg');if(!box)return;
+  var open=forceOpen===true?true:box.style.display==='none';
+  box.style.display=open?'block':'none';
+  if(open){var c=syncCfg();document.getElementById('sync-url').value=c.url||'';document.getElementById('sync-key').value=c.key||'';}
+}
+function syncSaveCfgUI(){
+  var url=document.getElementById('sync-url').value.trim(),key=document.getElementById('sync-key').value.trim();
+  if(!/^https:\/\/script\.google\.com\//.test(url)){syncStatus('הכתובת צריכה להתחיל ב-https://script.google.com/',false);return;}
+  if(!key){syncStatus('חסר מפתח גישה',false);return;}
+  syncWriteCfg({url:url,key:key});
+  /* make everything re-upload / re-check against the (possibly new) sheet */
+  var all=getSaved();all.forEach(function(s){s.synced=false;});setSaved(all);
+  syncNow(true).then(function(){if(SYNC_STATE.ok)syncToggleCfg(false);});
+}
+function syncDisconnect(){
+  try{localStorage.removeItem(SYNC_CFG_KEY);localStorage.removeItem(SYNC_DEL_KEY);}catch(e){}
+  SYNC_STATE={msg:'',ok:null,at:0};syncStatus();syncToggleCfg(false);
+}
+function syncSoon(){
+  if(!syncConfigured())return;
+  clearTimeout(SYNC_TIMER);SYNC_TIMER=setTimeout(function(){syncNow(false);},1200);
+}
+function syncNow(manual){
+  var cfg=syncCfg();
+  if(!cfg.url||!cfg.key){if(manual)syncStatus();return Promise.resolve();}
+  if(SYNC_BUSY){if(manual)syncSoon();return Promise.resolve();}
+  if(navigator.onLine===false){syncStatus('אין חיבור לאינטרנט — יסונכרן כשיחזור',false);return Promise.resolve();}
+  SYNC_BUSY=true;syncStatus('מסנכרן…',null);
+  var saved=getSaved(),dels=syncDels();
+  var upsert=saved.filter(function(s){return !s.synced;}).map(function(s){
+    var o=JSON.parse(JSON.stringify(s));delete o.synced;
+    return {id:s.id,name:s.name,json:JSON.stringify(o)};
+  });
+  var body={key:cfg.key,have:saved.filter(function(s){return s.synced;}).map(function(s){return s.id;}),upsert:upsert,del:dels};
+  return fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||!d.ok)throw new Error((d&&d.error)||'תשובה לא תקינה מהשרת');
+      var pend=syncDels();
+      var delSet={};(d.deleted||[]).forEach(function(id){delSet[id]=1;});
+      var sent={};upsert.forEach(function(u){sent[u.id]=1;});
+      var miss={};(d.missing||[]).forEach(function(id){miss[id]=1;});
+      var cur=getSaved().filter(function(s){return !delSet[s.id];});
+      cur.forEach(function(s){if(sent[s.id])s.synced=true;if(miss[s.id])s.synced=false;});
+      (d.items||[]).forEach(function(it){
+        if(delSet[it.id]||pend.indexOf(it.id)>=0)return;
+        if(cur.some(function(s){return s.id===it.id;}))return;
+        try{var o=JSON.parse(it.json);o.id=it.id;o.synced=true;cur.push(o);}catch(e){}
+      });
+      cur.sort(function(a,b){return b.id-a.id;});
+      if(cur.length>50)cur=cur.slice(0,50);
+      setSaved(cur);
+      syncWriteDels(syncDels().filter(function(id){return dels.indexOf(id)<0;}));
+      var t=new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+      syncStatus('סונכרן '+t,true);
+      var ov=document.getElementById('saved-overlay');if(ov&&ov.classList.contains('open'))renderSavedList();
+    })
+    .catch(function(err){syncStatus('שגיאת סנכרון: '+(err&&err.message?err.message:err),false);})
+    .then(function(){SYNC_BUSY=false;});
+}
+window.addEventListener('load',function(){if(syncConfigured())setTimeout(function(){syncNow(false);},1500);});
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&syncConfigured()&&Date.now()-SYNC_STATE.at>60000)syncNow(false);
+});
 
 /* ── SHARE SAVED NOTICE FOR CROSS-DEVICE EDITING ── */
 function encodeNoticePayload(obj){
@@ -1336,8 +1442,10 @@ function loadFromHash(){
 }
 
 function clearAllSaved(){
+  getSaved().forEach(function(it){if(it.synced)syncAddDel(it.id);});
   setSaved([]);
   renderSavedList();
+  syncSoon();
 }
 
 /* ── DRAFT AUTO-SAVE ── */
