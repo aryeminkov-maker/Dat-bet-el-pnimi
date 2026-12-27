@@ -778,6 +778,7 @@ body.adv-dragging-body,body.adv-dragging-body *{cursor:grabbing!important}
     </div>
     <div class="cal-footer" style="justify-content:space-between">
       <button class="cal-fbtn" onclick="clearAllSaved()" style="color:#c0392b;border-color:#c0392b">🗑 מחק הכל</button>
+      <button class="cal-fbtn" id="dedupe-btn" onclick="dedupeSaved()" style="display:none">🧹 מחק כפילויות</button>
       <button class="cal-fbtn primary" onclick="closeSaved()" aria-label="סגור">סגור</button>
     </div>
   </div>
@@ -1185,6 +1186,14 @@ function setSaved(arr){
   try{localStorage.setItem(SAVED_KEY,JSON.stringify(arr));}catch(e){}
 }
 
+/* A "same notice" = same template + same deceased name (+ same family member on the condolence template).
+   Saving again replaces the older copy, so only the latest version is kept; a different template is kept separately. */
+function noticeKey(it){
+  var nm=(it.name||'').trim();
+  if(!nm||nm==='(ללא שם)')return null;
+  var extra=(it.tpl==='sympathy'&&it.fields)?String(it.fields['sym-member-name']||'').trim():'';
+  return (it.tplName||it.tpl)+'|'+nm+'|'+extra;
+}
 function saveCurrentNotice(){
   var tplNames={personal:'פטירה',sympathy:symTplLabel(false)||'השתתפות — קרוב משפחה',resident:'השתתפות — תושב'};
   var name='';
@@ -1207,7 +1216,7 @@ function saveCurrentNotice(){
 
   var saved=getSaved();
   var now=new Date();
-  saved.unshift({
+  var item={
     id:Date.now(),
     tpl:ACTIVE_TPL,
     tplName:tplNames[ACTIVE_TPL],
@@ -1215,7 +1224,16 @@ function saveCurrentNotice(){
     date:now.toLocaleDateString('he-IL')+' '+now.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}),
     fields:fields,
     fontOvr:LINE_FONT_OVR
-  });
+  };
+  var key=noticeKey(item);
+  if(key){
+    saved=saved.filter(function(s){
+      if(noticeKey(s)!==key)return true;
+      if(s.synced)syncAddDel(s.id);
+      return false;
+    });
+  }
+  saved.unshift(item);
   if(saved.length>50)saved=saved.slice(0,50);
   setSaved(saved);
   syncSoon();
@@ -1228,10 +1246,28 @@ function openSaved(showCfg){
   if(showCfg===true){syncToggleCfg(true);}
   else syncSoon();
 }
+function countSavedDuplicates(){
+  var seen={},n=0;
+  getSaved().forEach(function(s){var k=noticeKey(s);if(!k)return;if(seen[k])n++;else seen[k]=1;});
+  return n;
+}
+function dedupeSaved(){
+  var n=countSavedDuplicates();if(!n)return;
+  if(!confirm('נמצאו '+n+' עותקים כפולים של אותן מודעות.\nלהשאיר רק את הגרסה האחרונה של כל מודעה?'))return;
+  var seen={};
+  var keep=getSaved().filter(function(s){
+    var k=noticeKey(s);if(!k)return true;
+    if(!seen[k]){seen[k]=1;return true;}
+    if(s.synced)syncAddDel(s.id);
+    return false;
+  });
+  setSaved(keep);renderSavedList();syncSoon();
+}
 function closeSaved(){document.getElementById('saved-overlay').classList.remove('open');}
 
 function renderSavedList(){
   var saved=getSaved();
+  var db=document.getElementById('dedupe-btn');if(db){var dn=countSavedDuplicates();db.style.display=dn?'':'none';db.textContent='🧹 מחק כפילויות ('+dn+')';}
   var container=document.getElementById('saved-list');
   if(!saved.length){
     container.innerHTML='<p style="text-align:center;color:#555;padding:20px;font-size:13px">אין מודעות שמורות</p>';
